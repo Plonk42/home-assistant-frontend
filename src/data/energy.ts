@@ -554,9 +554,13 @@ export const calculateGridNetCost = (
   return total;
 };
 
-/** Gas cost, or undefined without cost data. */
-export const calculateGasCost = (
-  sources: GasSourceTypeEnergyPreference[],
+/** Cost of gas, water or heat sources, or undefined without cost data. */
+export const calculateSourcesCost = (
+  sources: (
+    | GasSourceTypeEnergyPreference
+    | WaterSourceTypeEnergyPreference
+    | HeatSourceTypeEnergyPreference
+  )[],
   info: EnergyInfo,
   stats: Statistics
 ): number | undefined => {

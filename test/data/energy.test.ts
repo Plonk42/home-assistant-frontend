@@ -12,7 +12,7 @@ import {
   TimeZone,
 } from "../../src/data/translation";
 import {
-  calculateGasCost,
+  calculateSourcesCost,
   calculateGridNetCost,
   computeConsumptionSingle,
   computeEnergyLabel,
@@ -3284,7 +3284,7 @@ describe("calculateGridNetCost", () => {
   });
 });
 
-describe("calculateGasCost", () => {
+describe("calculateSourcesCost", () => {
   const gas = (
     overrides: Partial<GasSourceTypeEnergyPreference>
   ): GasSourceTypeEnergyPreference => ({
@@ -3308,7 +3308,7 @@ describe("calculateGasCost", () => {
 
   it("adds the cost of every gas source", () => {
     assert.equal(
-      calculateGasCost(
+      calculateSourcesCost(
         [gas({}), gas({ stat_energy_from: "sensor.gas_2" })],
         info,
         {
@@ -3324,7 +3324,7 @@ describe("calculateGasCost", () => {
 
   it("prefers configured cost statistics over generated cost sensors", () => {
     assert.equal(
-      calculateGasCost([gas({ stat_cost: "sensor.my_cost" })], info, {
+      calculateSourcesCost([gas({ stat_cost: "sensor.my_cost" })], info, {
         "sensor.gas": series(2),
         "sensor.gas_cost": series(9),
         "sensor.my_cost": series(1.25),
@@ -3335,7 +3335,7 @@ describe("calculateGasCost", () => {
 
   it("returns undefined without cost statistics or period data", () => {
     assert.isUndefined(
-      calculateGasCost(
+      calculateSourcesCost(
         [gas({})],
         { ...info, cost_sensors: {} },
         {
@@ -3344,7 +3344,7 @@ describe("calculateGasCost", () => {
       )
     );
     assert.isUndefined(
-      calculateGasCost([gas({})], info, {
+      calculateSourcesCost([gas({})], info, {
         "sensor.gas": series(null),
         "sensor.gas_cost": series(null),
       })

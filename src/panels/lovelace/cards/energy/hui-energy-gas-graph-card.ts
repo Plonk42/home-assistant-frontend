@@ -26,7 +26,7 @@ import {
 import type { EnergyData } from "../../../../data/energy";
 import {
   calculateFixedCostTotal,
-  calculateGasCost,
+  calculateSourcesCost,
   energySourcesByType,
   fixedCostsByType,
   validateEnergyCollectionKey,
@@ -351,7 +351,7 @@ export class HuiEnergyGasGraphCard extends LitElement implements LovelaceCard {
     this._yAxisFractionDigits = result.yAxisFractionDigits;
     this._chartData = result.chartData;
     this._total = result.total;
-    const gasCost = calculateGasCost(
+    const gasCost = calculateSourcesCost(
       gasSources,
       energyData.info,
       energyData.stats
