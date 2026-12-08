@@ -10859,7 +10859,8 @@
               "total_produced": "Total produced {num} kWh"
             },
             "energy_gas_graph": {
-              "total_consumed": "Total {num} {unit}"
+              "total_consumed": "Total {num} {unit}",
+              "total_cost": "Gas cost {cost}"
             },
             "energy_water_graph": {
               "total_consumed": "[%key:ui::panel::lovelace::cards::energy::energy_gas_graph::total_consumed%]"

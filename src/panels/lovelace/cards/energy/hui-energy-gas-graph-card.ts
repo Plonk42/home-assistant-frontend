@@ -25,7 +25,10 @@ import {
 } from "../../../../data/context";
 import type { EnergyData } from "../../../../data/energy";
 import {
+  calculateFixedCostTotal,
+  calculateGasCost,
   energySourcesByType,
+  fixedCostsByType,
   validateEnergyCollectionKey,
 } from "../../../../data/energy";
 import { EnergyCollectionController } from "../../../../data/energy-collection-controller";
@@ -79,6 +82,8 @@ export class HuiEnergyGasGraphCard extends LitElement implements LovelaceCard {
   @state() private _unit?: string;
 
   @state() private _total?: number;
+
+  @state() private _totalCost?: number;
 
   @state() private _gasStatIds?: string[];
 
@@ -206,21 +211,43 @@ export class HuiEnergyGasGraphCard extends LitElement implements LovelaceCard {
         )
       : undefined;
 
+    const totalCost =
+      this._totalCost !== undefined && this._hassConfig.currency
+        ? formatNumber(this._totalCost, this._i18n.locale, {
+            style: "currency",
+            currency: this._hassConfig.currency,
+          })
+        : undefined;
+
     return html`
       <ha-card>
         ${
           this._config.title
             ? html` <div class="card-header">
                 <span>${this._config.title}</span>
-                ${
-                  this._total
-                    ? html`<hui-energy-graph-chip
-                        .tooltip=${this._formatTotal(this._total)}
-                      >
-                        ${formattedTotal}
-                      </hui-energy-graph-chip>`
-                    : nothing
-                }
+                <div class="chips">
+                  ${
+                    this._total
+                      ? html`<hui-energy-graph-chip
+                          .tooltip=${this._formatTotal(this._total)}
+                        >
+                          ${formattedTotal}
+                        </hui-energy-graph-chip>`
+                      : nothing
+                  }
+                  ${
+                    totalCost
+                      ? html`<hui-energy-graph-chip
+                          .tooltip=${this._i18n.localize(
+                            "ui.panel.lovelace.cards.energy.energy_gas_graph.total_cost",
+                            { cost: totalCost }
+                          )}
+                        >
+                          ${totalCost}
+                        </hui-energy-graph-chip>`
+                      : nothing
+                  }
+                </div>
               </div>`
             : nothing
         }
@@ -298,9 +325,8 @@ export class HuiEnergyGasGraphCard extends LitElement implements LovelaceCard {
   );
 
   private _getStatistics(energyData: EnergyData): void {
-    this._gasStatIds = energySourcesByType(energyData.prefs).gas?.map(
-      (source) => source.stat_energy_from
-    );
+    const gasSources = energySourcesByType(energyData.prefs).gas ?? [];
+    this._gasStatIds = gasSources.map((source) => source.stat_energy_from);
 
     const result = generateEnergyGasGraphData({
       states: this._states,
@@ -325,6 +351,23 @@ export class HuiEnergyGasGraphCard extends LitElement implements LovelaceCard {
     this._yAxisFractionDigits = result.yAxisFractionDigits;
     this._chartData = result.chartData;
     this._total = result.total;
+    const gasCost = calculateGasCost(
+      gasSources,
+      energyData.info,
+      energyData.stats
+    );
+    // Like the sources table, fixed costs only count next to a gas source
+    const fixedCost = gasSources.length
+      ? calculateFixedCostTotal(
+          fixedCostsByType(energyData.prefs).gas ?? [],
+          energyData.info,
+          energyData.stats
+        )
+      : undefined;
+    this._totalCost =
+      gasCost === undefined && fixedCost === undefined
+        ? undefined
+        : (gasCost ?? 0) + (fixedCost ?? 0);
   }
 
   static styles = css`
@@ -336,6 +379,12 @@ export class HuiEnergyGasGraphCard extends LitElement implements LovelaceCard {
       justify-content: space-between;
       align-items: center;
       padding-bottom: 0;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: var(--ha-space-2);
     }
     .content {
       padding: 16px;

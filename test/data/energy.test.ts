@@ -12,6 +12,7 @@ import {
   TimeZone,
 } from "../../src/data/translation";
 import {
+  calculateGasCost,
   calculateGridNetCost,
   computeConsumptionSingle,
   computeEnergyLabel,
@@ -36,6 +37,7 @@ import {
 import type {
   EnergyData,
   EnergyPreferences,
+  GasSourceTypeEnergyPreference,
   GridSourceTypeEnergyPreference,
   EnergySource,
   EnergySumData,
@@ -3277,6 +3279,74 @@ describe("calculateGridNetCost", () => {
       calculateGridNetCost([grid({})], info, {
         "sensor.import": series(null),
         "sensor.import_cost": series(null),
+      })
+    );
+  });
+});
+
+describe("calculateGasCost", () => {
+  const gas = (
+    overrides: Partial<GasSourceTypeEnergyPreference>
+  ): GasSourceTypeEnergyPreference => ({
+    type: "gas",
+    stat_energy_from: "sensor.gas",
+    stat_cost: null,
+    entity_energy_price: null,
+    number_energy_price: null,
+    ...overrides,
+  });
+  const series = (...changes: (number | null)[]) =>
+    changes.map((change, i) => ({ start: i, end: i + 1, change }));
+  const info = {
+    cost_sensors: {
+      "sensor.gas": "sensor.gas_cost",
+      "sensor.gas_2": "sensor.gas_2_cost",
+    },
+    fixed_cost_sensors: {},
+    solar_forecast_domains: [],
+  };
+
+  it("adds the cost of every gas source", () => {
+    assert.equal(
+      calculateGasCost(
+        [gas({}), gas({ stat_energy_from: "sensor.gas_2" })],
+        info,
+        {
+          "sensor.gas": series(2, 3),
+          "sensor.gas_cost": series(1, 1.5),
+          "sensor.gas_2": series(4),
+          "sensor.gas_2_cost": series(0.5),
+        }
+      ),
+      3
+    );
+  });
+
+  it("prefers configured cost statistics over generated cost sensors", () => {
+    assert.equal(
+      calculateGasCost([gas({ stat_cost: "sensor.my_cost" })], info, {
+        "sensor.gas": series(2),
+        "sensor.gas_cost": series(9),
+        "sensor.my_cost": series(1.25),
+      }),
+      1.25
+    );
+  });
+
+  it("returns undefined without cost statistics or period data", () => {
+    assert.isUndefined(
+      calculateGasCost(
+        [gas({})],
+        { ...info, cost_sensors: {} },
+        {
+          "sensor.gas": series(2),
+        }
+      )
+    );
+    assert.isUndefined(
+      calculateGasCost([gas({})], info, {
+        "sensor.gas": series(null),
+        "sensor.gas_cost": series(null),
       })
     );
   });

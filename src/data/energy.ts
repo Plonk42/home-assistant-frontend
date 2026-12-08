@@ -554,6 +554,31 @@ export const calculateGridNetCost = (
   return total;
 };
 
+/** Gas cost, or undefined without cost data. */
+export const calculateGasCost = (
+  sources: GasSourceTypeEnergyPreference[],
+  info: EnergyInfo,
+  stats: Statistics
+): number | undefined => {
+  let total: number | undefined;
+  for (const source of sources) {
+    const statId =
+      source.stat_cost || info.cost_sensors[source.stat_energy_from];
+    if (!statId) {
+      continue;
+    }
+    const cost = calculateStatisticSumGrowth(stats[statId]);
+    if (
+      calculateStatisticSumGrowth(stats[source.stat_energy_from]) === null &&
+      !cost
+    ) {
+      continue;
+    }
+    total = (total ?? 0) + (cost ?? 0);
+  }
+  return total;
+};
+
 const ENERGY_DEVICE_NAME = [
   { type: "parent_device" },
   { type: "device" },
